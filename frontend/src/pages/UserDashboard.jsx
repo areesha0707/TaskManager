@@ -146,7 +146,7 @@ export default function UserDashboard() {
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogTrigger asChild>
               <Button
-                data-testid="new-todo-button"
+                data-testid="create-todo-button"
                 onClick={openCreate}
                 className="bg-white text-black hover:bg-zinc-200 font-medium h-11"
               >
@@ -268,7 +268,7 @@ export default function UserDashboard() {
             filtered.map((todo) => (
               <div
                 key={todo.id}
-                data-testid={`todo-row-${todo.id}`}
+                data-testid={`todo-card-${todo.id}`}
                 className="group flex items-start gap-4 p-5 rounded-md border border-white/10 bg-[#141414] hover:border-white/20 transition-all"
               >
                 <Checkbox
@@ -305,7 +305,7 @@ export default function UserDashboard() {
                     size="sm"
                     variant="ghost"
                     onClick={() => openEdit(todo)}
-                    data-testid={`edit-todo-${todo.id}`}
+                    data-testid={`todo-edit-${todo.id}`}
                     className="text-zinc-400 hover:text-white hover:bg-white/5"
                   >
                     <Pencil className="w-4 h-4" />
@@ -314,7 +314,7 @@ export default function UserDashboard() {
                     size="sm"
                     variant="ghost"
                     onClick={() => setDeleteTarget(todo)}
-                    data-testid={`delete-todo-${todo.id}`}
+                    data-testid={`todo-delete-${todo.id}`}
                     className="text-zinc-400 hover:text-red-400 hover:bg-red-500/10"
                   >
                     <Trash2 className="w-4 h-4" />
