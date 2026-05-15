@@ -1,0 +1,88 @@
+{
+  "theme": "dark",
+  "archetype": "Archetype 2: The Performance Pro (Adapted for Sleek SaaS)",
+  "emotional_tone": "Bold, sleek, focused, high-end",
+  "typography": {
+    "heading_font": "Cabinet Grotesk",
+    "body_font": "Satoshi",
+    "font_imports": [
+      "@import url('https://api.fontshare.com/v2/css?f[]=cabinet-grotesk@800,500,700,400,900&display=swap');",
+      "@import url('https://api.fontshare.com/v2/css?f[]=satoshi@900,700,500,300,400&display=swap');"
+    ],
+    "heading_strategy": "Use font-family 'Cabinet Grotesk' for all headings. MUST use tight tracking (tracking-tight). Do NOT use Inter. Emphasize extreme contrast (e.g., Black vs Light weights).",
+    "body_strategy": "Use font-family 'Satoshi' for body text. Ensure loose line-height (leading-relaxed) for readability.",
+    "scale": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl tracking-tight",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl tracking-tight",
+      "h3": "text-xl sm:text-2xl tracking-tight",
+      "body": "text-base text-zinc-400",
+      "labels": "text-xs tracking-[0.2em] uppercase text-zinc-500 font-medium"
+    }
+  },
+  "colors": {
+    "background": "#0A0A0A",
+    "surface": "#141414",
+    "border": "rgba(255, 255, 255, 0.1)",
+    "text": {
+      "primary": "#FFFFFF",
+      "secondary": "#A1A1AA",
+      "muted": "#52525B"
+    },
+    "brand": {
+      "primary": "#FFFFFF",
+      "primary_foreground": "#0A0A0A",
+      "accent": "#007AFF"
+    },
+    "status": {
+      "success": "#10B981",
+      "warning": "#F59E0B",
+      "danger": "#EF4444"
+    }
+  },
+  "layout_and_spacing": {
+    "grid_system": "MODE B: THE CONTROL ROOM GRID. Use strict grid hierarchy. Base grid: grid-cols-1 md:grid-cols-3 lg:grid-cols-4. Gap strategy: gap-4 or gap-6.",
+    "spacing_scale": "Generous Spacing Philosophy. Use p-6 or p-8 inside cards to prevent text collision. Mobile-first approach.",
+    "component_style": "Tactile Minimalism. Replace soft shadows with 1px solid strokes (border-white/10). Max 8px border-radius (rounded-md)."
+  },
+  "surfaces": {
+    "cards": "Flat background (#141414), 1px subtle border (border-white/10), no shadow. Hover: slight lift (-translate-y-1), subtle border highlight.",
+    "header": "Crystal Glass variant. High opacity for richness (bg-black/60), heavy blur (backdrop-blur-xl), 1px delicate inner stroke (border-b border-white/10).",
+    "sidebar": "Flat background (#0A0A0A), border-r border-white/10."
+  },
+  "components_instructions": {
+    "buttons": "Primary CTA MUST be inverted: White background with Black text. Hover: bg-zinc-200. Secondary: border border-white/10 bg-transparent text-white hover:bg-white/5.",
+    "inputs": "Shadcn components heavily customized. bg-[#0A0A0A] border-white/10 text-white focus:ring-1 focus:ring-white focus:border-white transition-all.",
+    "tables": "Dense data correlation. border-collapse. border-b border-white/10 on rows. Use uppercase tracking-[0.2em] for table headers.",
+    "modals": "Glassmorphism overlay (bg-black/80 backdrop-blur-sm). Dialog content uses Surface Solid (#141414) with border-white/10 and rounded-md.",
+    "icons": "Use @phosphor-icons/react. Weight: 'duotone' for navigational icons, 'regular' for dense action items.",
+    "tabs": "Override default h-9 to h-auto. Sleek underline style for active states instead of pill backgrounds if possible, or high-contrast pill."
+  },
+  "media": {
+    "login_hero_image": "https://images.unsplash.com/photo-1526289034009-0240ddb68ce3?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzN8MHwxfHNlYXJjaHwxfHxkYXJrJTIwYWJzdHJhY3QlMjBzbGVlayUyMGdlb21ldHJpY3xlbnwwfHx8fDE3Nzg4NjE0MDF8MA&ixlib=rb-4.1.0&q=85",
+    "login_hero_overlay": "bg-black/60 or bg-gradient-to-r from-black/90 to-black/40 (keep it extremely dark to contrast with the sleek UI).",
+    "default_avatar_1": "https://images.unsplash.com/photo-1758535768411-13b8802d6731?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1MTN8MHwxfHNlYXJjaHwyfHxwcm9mZXNzaW9uYWwlMjBwb3J0cmFpdCUyMHBlcnNvbiUyMGRhcmslMjBiYWNrZ3JvdW5kfGVufDB8fHx8MTc3ODg2MTQwMXww&ixlib=rb-4.1.0&q=85",
+    "default_avatar_2": "https://images.unsplash.com/photo-1758534063829-a72058381e21?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1MTN8MHwxfHNlYXJjaHwxfHxwcm9mZXNzaW9uYWwlMjBwb3J0cmFpdCUyMHBlcnNvbiUyMGRhcmslMjBiYWNrZ3JvdW5kfGVufDB8fHx8MTc3ODg2MTQwMXww&ixlib=rb-4.1.0&q=85"
+  },
+  "accessibility_and_testing": {
+    "data_testid": "MANDATORY on all interactive and key informational elements (buttons, links, form inputs, menus, error messages, user balances, confirmation text). Convention: kebab-case, role-based (e.g., data-testid='login-submit-button').",
+    "contrast": "Ensure minimum 4.5:1 ratio. ALWAYS explicitly set text color on hover. Focus states must have HIGHER contrast.",
+    "motion": "Respect prefers-reduced-motion. Provide subtle, purposeful micro-interactions (e.g., transition: transform 0.2s ease, opacity 0.2s ease)."
+  },
+  "views_and_flow": {
+    "login_register": "Split layout. Left: Media image with abstract sleek geometric vibe. Right: Clean, centered login/registration form.",
+    "dashboard_layout": "Sidebar navigation (Admin vs User distinct views). Topbar for global actions/profile.",
+    "user_dashboard": "Summary widgets at the top (Total, Pending, Completed). Below: Advanced data table or grid list for Todos. Support CRUD operations via Dialogs/Modals.",
+    "admin_dashboard": "Two main sections: 1) User Management (CRUD users), 2) Global Todo Management (View/Manage all todos). Dense data tables."
+  },
+  "instructions_to_main_agent": [
+    "Install required icon library: yarn add @phosphor-icons/react",
+    "Add 'Cabinet Grotesk' and 'Satoshi' fonts to index.css and extend them in tailwind.config.js.",
+    "Configure Shadcn components matching the tactile minimalism rules (rounded-md, dark surfaces, white borders).",
+    "Implement JWT auth state using Context or Zustand. Ensure routes are protected based on User vs Admin roles.",
+    "Create the Login split-screen layout using the provided media URLs.",
+    "Build the dashboard layout with a dark sidebar and topbar.",
+    "Implement Todo CRUD features using Shadcn Dialog/Forms. Include Title, Description, Status, and Due Date.",
+    "Implement Admin panel to manage Users and view all Todos.",
+    "ENSURE all interactive elements have data-testid attributes for testing."
+  ]
+}
