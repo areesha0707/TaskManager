@@ -115,7 +115,7 @@ class AuthResponse(BaseModel):
 class TodoCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     description: Optional[str] = Field(default="", max_length=2000)
-    status: str = Field(default="pending")  # pending | completed
+    status: str = Field(default="pending")  # pending | in-progress | completed
     due_date: Optional[str] = None  # ISO date string
 
 
@@ -124,6 +124,7 @@ class TodoUpdate(BaseModel):
     description: Optional[str] = None
     status: Optional[str] = None
     due_date: Optional[str] = None
+    assigned_to: Optional[str] = None  # user id (admin-only via admin route)
 
 
 class TodoOut(BaseModel):
@@ -135,8 +136,25 @@ class TodoOut(BaseModel):
     description: str = ""
     status: str = "pending"
     due_date: Optional[str] = None
+    assigned_to: Optional[str] = None
+    assigned_to_email: Optional[str] = None
+    assigned_to_name: Optional[str] = None
+    assigned_by: Optional[str] = None
+    assigned_at: Optional[str] = None
     created_at: str
     updated_at: str
+
+
+class AdminTodoCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    description: Optional[str] = Field(default="", max_length=2000)
+    status: str = Field(default="pending")
+    due_date: Optional[str] = None
+    assigned_to: str  # required: user id to assign
+
+
+class AssignedStatusUpdate(BaseModel):
+    status: str
 
 
 class AdminUserUpdate(BaseModel):
@@ -146,6 +164,8 @@ class AdminUserUpdate(BaseModel):
 
 
 # ---------- App ----------
+VALID_STATUSES = ("pending", "in-progress", "completed")
+
 app = FastAPI(title="TodoApp API")
 api_router = APIRouter(prefix="/api")
 auth_router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -224,8 +244,13 @@ async def create_todo(payload: TodoCreate, user: dict = Depends(get_current_user
         "user_email": user["email"],
         "title": payload.title.strip(),
         "description": (payload.description or "").strip(),
-        "status": payload.status if payload.status in ("pending", "completed") else "pending",
+        "status": payload.status if payload.status in VALID_STATUSES else "pending",
         "due_date": payload.due_date,
+        "assigned_to": None,
+        "assigned_to_email": None,
+        "assigned_to_name": None,
+        "assigned_by": None,
+        "assigned_at": None,
         "created_at": now,
         "updated_at": now,
     }
@@ -240,7 +265,9 @@ async def update_todo(todo_id: str, payload: TodoUpdate, user: dict = Depends(ge
     if not existing:
         raise HTTPException(status_code=404, detail="Todo not found")
     updates = {k: v for k, v in payload.model_dump(exclude_none=True).items()}
-    if "status" in updates and updates["status"] not in ("pending", "completed"):
+    # owners cannot change assignment via this endpoint
+    updates.pop("assigned_to", None)
+    if "status" in updates and updates["status"] not in VALID_STATUSES:
         raise HTTPException(status_code=400, detail="Invalid status")
     updates["updated_at"] = datetime.now(timezone.utc).isoformat()
     await db.todos.update_one({"id": todo_id}, {"$set": updates})
@@ -254,6 +281,29 @@ async def delete_todo(todo_id: str, user: dict = Depends(get_current_user)):
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Todo not found")
     return {"status": "deleted"}
+
+
+# ---------- Assigned to me ----------
+@todos_router.get("/assigned", response_model=List[TodoOut])
+async def list_assigned_to_me(user: dict = Depends(get_current_user)):
+    cursor = db.todos.find({"assigned_to": user["id"]}, {"_id": 0}).sort("created_at", -1)
+    return await cursor.to_list(length=1000)
+
+
+@todos_router.put("/assigned/{todo_id}", response_model=TodoOut)
+async def update_assigned_status(
+    todo_id: str, payload: AssignedStatusUpdate, user: dict = Depends(get_current_user)
+):
+    existing = await db.todos.find_one({"id": todo_id, "assigned_to": user["id"]}, {"_id": 0})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Assigned todo not found")
+    if payload.status not in VALID_STATUSES:
+        raise HTTPException(status_code=400, detail="Invalid status")
+    await db.todos.update_one(
+        {"id": todo_id},
+        {"$set": {"status": payload.status, "updated_at": datetime.now(timezone.utc).isoformat()}},
+    )
+    return await db.todos.find_one({"id": todo_id}, {"_id": 0})
 
 
 # ---------- Admin ----------
@@ -299,14 +349,62 @@ async def admin_list_todos(_: dict = Depends(require_admin)):
     return await db.todos.find({}, {"_id": 0}).sort("created_at", -1).to_list(length=2000)
 
 
+@admin_router.post("/todos", response_model=TodoOut, status_code=201)
+async def admin_create_todo(payload: AdminTodoCreate, admin: dict = Depends(require_admin)):
+    assignee = await db.users.find_one({"id": payload.assigned_to}, {"_id": 0, "password_hash": 0})
+    if not assignee:
+        raise HTTPException(status_code=404, detail="Assignee not found")
+    if payload.status not in VALID_STATUSES:
+        raise HTTPException(status_code=400, detail="Invalid status")
+    now = datetime.now(timezone.utc).isoformat()
+    doc = {
+        "id": str(uuid.uuid4()),
+        "user_id": assignee["id"],
+        "user_email": assignee["email"],
+        "title": payload.title.strip(),
+        "description": (payload.description or "").strip(),
+        "status": payload.status,
+        "due_date": payload.due_date,
+        "assigned_to": assignee["id"],
+        "assigned_to_email": assignee["email"],
+        "assigned_to_name": assignee["name"],
+        "assigned_by": admin["id"],
+        "assigned_at": now,
+        "created_at": now,
+        "updated_at": now,
+    }
+    await db.todos.insert_one(doc)
+    doc.pop("_id", None)
+    return doc
+
+
 @admin_router.put("/todos/{todo_id}", response_model=TodoOut)
-async def admin_update_todo(todo_id: str, payload: TodoUpdate, _: dict = Depends(require_admin)):
+async def admin_update_todo(todo_id: str, payload: TodoUpdate, admin: dict = Depends(require_admin)):
     existing = await db.todos.find_one({"id": todo_id}, {"_id": 0})
     if not existing:
         raise HTTPException(status_code=404, detail="Todo not found")
     updates = {k: v for k, v in payload.model_dump(exclude_none=True).items()}
-    if "status" in updates and updates["status"] not in ("pending", "completed"):
+    if "status" in updates and updates["status"] not in VALID_STATUSES:
         raise HTTPException(status_code=400, detail="Invalid status")
+    if "assigned_to" in updates:
+        new_assignee_id = updates["assigned_to"]
+        if new_assignee_id in (None, ""):
+            updates["assigned_to"] = None
+            updates["assigned_to_email"] = None
+            updates["assigned_to_name"] = None
+            updates["assigned_by"] = None
+            updates["assigned_at"] = None
+        else:
+            assignee = await db.users.find_one(
+                {"id": new_assignee_id}, {"_id": 0, "password_hash": 0}
+            )
+            if not assignee:
+                raise HTTPException(status_code=404, detail="Assignee not found")
+            updates["assigned_to"] = assignee["id"]
+            updates["assigned_to_email"] = assignee["email"]
+            updates["assigned_to_name"] = assignee["name"]
+            updates["assigned_by"] = admin["id"]
+            updates["assigned_at"] = datetime.now(timezone.utc).isoformat()
     updates["updated_at"] = datetime.now(timezone.utc).isoformat()
     await db.todos.update_one({"id": todo_id}, {"$set": updates})
     return await db.todos.find_one({"id": todo_id}, {"_id": 0})

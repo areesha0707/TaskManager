@@ -1,39 +1,35 @@
 import React, { useEffect, useMemo, useState } from "react";
 import api, { formatApiError } from "@/lib/api";
 import AppShell from "@/components/AppShell";
+import StatusBadge, { TODO_STATUSES } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogFooter,
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter,
 } from "@/components/ui/dialog";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Plus, Pencil, Trash2, CalendarDays } from "lucide-react";
+import { Plus, Pencil, Trash2, CalendarDays, Inbox, User as UserIcon } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 
 const emptyForm = { title: "", description: "", status: "pending", due_date: "" };
 
 export default function UserDashboard() {
-  const [todos, setTodos] = useState([]);
+  const [tab, setTab] = useState("mine");
+  const [myTodos, setMyTodos] = useState([]);
+  const [assignedTodos, setAssignedTodos] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState("all"); // all | pending | completed
+  const [filter, setFilter] = useState("all"); // all | pending | in-progress | completed
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm);
@@ -43,8 +39,12 @@ export default function UserDashboard() {
   const load = async () => {
     setLoading(true);
     try {
-      const { data } = await api.get("/todos");
-      setTodos(data);
+      const [mine, assigned] = await Promise.all([
+        api.get("/todos"),
+        api.get("/todos/assigned"),
+      ]);
+      setMyTodos(mine.data);
+      setAssignedTodos(assigned.data);
     } catch (err) {
       toast.error(formatApiError(err.response?.data?.detail) || "Failed to load todos");
     } finally {
@@ -55,15 +55,20 @@ export default function UserDashboard() {
   useEffect(() => { load(); }, []);
 
   const stats = useMemo(() => ({
-    total: todos.length,
-    pending: todos.filter(t => t.status === "pending").length,
-    completed: todos.filter(t => t.status === "completed").length,
-  }), [todos]);
+    total: myTodos.length,
+    pending: myTodos.filter(t => t.status === "pending").length,
+    completed: myTodos.filter(t => t.status === "completed").length,
+  }), [myTodos]);
 
-  const filtered = useMemo(() => {
-    if (filter === "all") return todos;
-    return todos.filter(t => t.status === filter);
-  }, [todos, filter]);
+  const filteredMine = useMemo(() => {
+    if (filter === "all") return myTodos;
+    return myTodos.filter(t => t.status === filter);
+  }, [myTodos, filter]);
+
+  const filteredAssigned = useMemo(() => {
+    if (filter === "all") return assignedTodos;
+    return assignedTodos.filter(t => t.status === filter);
+  }, [assignedTodos, filter]);
 
   const openCreate = () => {
     setEditing(null);
@@ -116,9 +121,19 @@ export default function UserDashboard() {
     const newStatus = todo.status === "completed" ? "pending" : "completed";
     try {
       await api.put(`/todos/${todo.id}`, { status: newStatus });
-      setTodos(prev => prev.map(t => t.id === todo.id ? { ...t, status: newStatus } : t));
+      setMyTodos(prev => prev.map(t => t.id === todo.id ? { ...t, status: newStatus } : t));
     } catch (err) {
       toast.error(formatApiError(err.response?.data?.detail) || "Update failed");
+    }
+  };
+
+  const updateAssignedStatus = async (todo, status) => {
+    try {
+      await api.put(`/todos/assigned/${todo.id}`, { status });
+      setAssignedTodos(prev => prev.map(t => t.id === todo.id ? { ...t, status } : t));
+      toast.success("Status updated");
+    } catch (err) {
+      toast.error(formatApiError(err.response?.data?.detail) || "Status update failed");
     }
   };
 
@@ -196,15 +211,16 @@ export default function UserDashboard() {
                   </div>
                   <div className="space-y-2">
                     <Label className="text-xs uppercase tracking-[0.2em] text-zinc-500">Status</Label>
-                    <div className="flex items-center gap-2 h-11">
-                      <Checkbox
-                        data-testid="todo-status-checkbox"
-                        id="status"
-                        checked={form.status === "completed"}
-                        onCheckedChange={(c) => setForm({ ...form, status: c ? "completed" : "pending" })}
-                      />
-                      <Label htmlFor="status" className="text-sm text-zinc-300">Mark as completed</Label>
-                    </div>
+                    <Select value={form.status} onValueChange={(v) => setForm({ ...form, status: v })}>
+                      <SelectTrigger data-testid="todo-status-select" className="bg-[#0A0A0A] border-white/10 text-white h-11">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="bg-[#141414] border-white/10 text-white">
+                        {TODO_STATUSES.map(s => (
+                          <SelectItem key={s} value={s}>{s}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
                 <DialogFooter className="pt-2">
@@ -254,76 +270,157 @@ export default function UserDashboard() {
           ))}
         </div>
 
-        {/* List */}
-        <div className="space-y-3" data-testid="todos-list">
-          {loading ? (
-            <div className="text-zinc-500 text-sm uppercase tracking-[0.2em]">Loading…</div>
-          ) : filtered.length === 0 ? (
-            <div className="border border-white/10 border-dashed rounded-md p-12 text-center">
-              <div className="text-zinc-500 uppercase tracking-[0.25em] text-xs">Nothing here yet</div>
-              <h3 className="font-display font-black text-2xl tracking-tight mt-3">Create your first todo</h3>
-              <p className="text-zinc-500 mt-2 text-sm">Click "New Todo" to get started.</p>
-            </div>
-          ) : (
-            filtered.map((todo) => (
-              <div
-                key={todo.id}
-                data-testid={`todo-card-${todo.id}`}
-                className="group flex items-start gap-4 p-5 rounded-md border border-white/10 bg-[#141414] hover:border-white/20 transition-all"
-              >
-                <Checkbox
-                  data-testid={`todo-toggle-${todo.id}`}
-                  checked={todo.status === "completed"}
-                  onCheckedChange={() => toggleStatus(todo)}
-                  className="mt-1"
-                />
-                <div className="flex-1 min-w-0">
-                  <div className={`font-medium text-base ${todo.status === "completed" ? "line-through text-zinc-500" : "text-white"}`}>
-                    {todo.title}
-                  </div>
-                  {todo.description && (
-                    <div className="text-sm text-zinc-400 mt-1 leading-relaxed">{todo.description}</div>
-                  )}
-                  <div className="flex items-center gap-4 mt-3 flex-wrap">
-                    <span className={`text-[10px] uppercase tracking-[0.25em] px-2 py-1 rounded-sm ${
-                      todo.status === "completed"
-                        ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
-                        : "bg-amber-500/10 text-amber-400 border border-amber-500/20"
-                    }`}>
-                      {todo.status}
-                    </span>
-                    {todo.due_date && (
-                      <span className="text-xs text-zinc-500 flex items-center gap-1.5">
-                        <CalendarDays className="w-3.5 h-3.5" />
-                        {format(new Date(todo.due_date), "MMM dd, yyyy")}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div className="flex items-center gap-1 opacity-60 group-hover:opacity-100 transition-opacity">
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => openEdit(todo)}
-                    data-testid={`todo-edit-${todo.id}`}
-                    className="text-zinc-400 hover:text-white hover:bg-white/5"
-                  >
-                    <Pencil className="w-4 h-4" />
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setDeleteTarget(todo)}
-                    data-testid={`todo-delete-${todo.id}`}
-                    className="text-zinc-400 hover:text-red-400 hover:bg-red-500/10"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                </div>
+        <Tabs value={tab} onValueChange={setTab} className="w-full" data-testid="todos-tabs">
+          <TabsList className="bg-[#141414] border border-white/10 p-1 h-auto">
+            <TabsTrigger
+              value="mine"
+              data-testid="tab-mine"
+              className="data-[state=active]:bg-white data-[state=active]:text-black text-zinc-400 px-4 py-2 text-sm"
+            >
+              <UserIcon className="w-3.5 h-3.5 mr-2" />
+              My Todos
+              <span className="ml-2 text-xs opacity-60">{myTodos.length}</span>
+            </TabsTrigger>
+            <TabsTrigger
+              value="assigned"
+              data-testid="tab-assigned"
+              className="data-[state=active]:bg-white data-[state=active]:text-black text-zinc-400 px-4 py-2 text-sm"
+            >
+              <Inbox className="w-3.5 h-3.5 mr-2" />
+              Assigned to Me
+              <span className="ml-2 text-xs opacity-60">{assignedTodos.length}</span>
+            </TabsTrigger>
+          </TabsList>
+
+          {/* MINE */}
+          <TabsContent value="mine" className="mt-6 space-y-3" data-testid="todos-list">
+            {loading ? (
+              <div className="text-zinc-500 text-sm uppercase tracking-[0.2em]">Loading…</div>
+            ) : filteredMine.length === 0 ? (
+              <div className="border border-white/10 border-dashed rounded-md p-12 text-center">
+                <div className="text-zinc-500 uppercase tracking-[0.25em] text-xs">Nothing here yet</div>
+                <h3 className="font-display font-black text-2xl tracking-tight mt-3">Create your first todo</h3>
+                <p className="text-zinc-500 mt-2 text-sm">Click "New Todo" to get started.</p>
               </div>
-            ))
-          )}
-        </div>
+            ) : (
+              filteredMine.map((todo) => (
+                <div
+                  key={todo.id}
+                  data-testid={`todo-card-${todo.id}`}
+                  className="group flex items-start gap-4 p-5 rounded-md border border-white/10 bg-[#141414] hover:border-white/20 transition-all"
+                >
+                  <Checkbox
+                    data-testid={`todo-toggle-${todo.id}`}
+                    checked={todo.status === "completed"}
+                    onCheckedChange={() => toggleStatus(todo)}
+                    className="mt-1"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className={`font-medium text-base ${todo.status === "completed" ? "line-through text-zinc-500" : "text-white"}`}>
+                      {todo.title}
+                    </div>
+                    {todo.description && (
+                      <div className="text-sm text-zinc-400 mt-1 leading-relaxed">{todo.description}</div>
+                    )}
+                    <div className="flex items-center gap-4 mt-3 flex-wrap">
+                      <StatusBadge status={todo.status} />
+                      {todo.due_date && (
+                        <span className="text-xs text-zinc-500 flex items-center gap-1.5">
+                          <CalendarDays className="w-3.5 h-3.5" />
+                          {format(new Date(todo.due_date), "MMM dd, yyyy")}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1 opacity-60 group-hover:opacity-100 transition-opacity">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => openEdit(todo)}
+                      data-testid={`todo-edit-${todo.id}`}
+                      className="text-zinc-400 hover:text-white hover:bg-white/5"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setDeleteTarget(todo)}
+                      data-testid={`todo-delete-${todo.id}`}
+                      className="text-zinc-400 hover:text-red-400 hover:bg-red-500/10"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+              ))
+            )}
+          </TabsContent>
+
+          {/* ASSIGNED */}
+          <TabsContent value="assigned" className="mt-6 space-y-3" data-testid="assigned-todos-list">
+            {loading ? (
+              <div className="text-zinc-500 text-sm uppercase tracking-[0.2em]">Loading…</div>
+            ) : filteredAssigned.length === 0 ? (
+              <div className="border border-white/10 border-dashed rounded-md p-12 text-center">
+                <Inbox className="w-6 h-6 text-zinc-600 mx-auto" />
+                <div className="text-zinc-500 uppercase tracking-[0.25em] text-xs mt-4">Inbox zero</div>
+                <h3 className="font-display font-black text-2xl tracking-tight mt-3">No tasks assigned yet</h3>
+                <p className="text-zinc-500 mt-2 text-sm">When an admin assigns you a task, it will appear here.</p>
+              </div>
+            ) : (
+              filteredAssigned.map((todo) => (
+                <div
+                  key={todo.id}
+                  data-testid={`assigned-card-${todo.id}`}
+                  className="p-5 rounded-md border border-white/10 bg-[#141414] hover:border-white/20 transition-all"
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[10px] uppercase tracking-[0.25em] text-blue-400 mb-1">
+                        Assigned by admin
+                      </div>
+                      <div className="font-medium text-base text-white">{todo.title}</div>
+                      {todo.description && (
+                        <div className="text-sm text-zinc-400 mt-1 leading-relaxed">{todo.description}</div>
+                      )}
+                      <div className="flex items-center gap-4 mt-3 flex-wrap">
+                        <StatusBadge status={todo.status} />
+                        {todo.due_date && (
+                          <span className="text-xs text-zinc-500 flex items-center gap-1.5">
+                            <CalendarDays className="w-3.5 h-3.5" />
+                            Due {format(new Date(todo.due_date), "MMM dd, yyyy")}
+                          </span>
+                        )}
+                        {todo.assigned_at && (
+                          <span className="text-xs text-zinc-600">
+                            Assigned {format(new Date(todo.assigned_at), "MMM dd")}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <Select
+                      value={todo.status}
+                      onValueChange={(v) => updateAssignedStatus(todo, v)}
+                    >
+                      <SelectTrigger
+                        data-testid={`assigned-status-${todo.id}`}
+                        className="w-36 bg-[#0A0A0A] border-white/10 text-white h-9 text-xs"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="bg-[#141414] border-white/10 text-white">
+                        {TODO_STATUSES.map(s => (
+                          <SelectItem key={s} value={s}>{s}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              ))
+            )}
+          </TabsContent>
+        </Tabs>
       </div>
 
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
