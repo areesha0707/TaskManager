@@ -237,6 +237,8 @@ async def list_my_todos(user: dict = Depends(get_current_user)):
 
 @todos_router.post("", response_model=TodoOut, status_code=201)
 async def create_todo(payload: TodoCreate, user: dict = Depends(get_current_user)):
+    if payload.status not in VALID_STATUSES:
+        raise HTTPException(status_code=400, detail="Invalid status")
     now = datetime.now(timezone.utc).isoformat()
     doc = {
         "id": str(uuid.uuid4()),
@@ -244,7 +246,7 @@ async def create_todo(payload: TodoCreate, user: dict = Depends(get_current_user
         "user_email": user["email"],
         "title": payload.title.strip(),
         "description": (payload.description or "").strip(),
-        "status": payload.status if payload.status in VALID_STATUSES else "pending",
+        "status": payload.status,
         "due_date": payload.due_date,
         "assigned_to": None,
         "assigned_to_email": None,
@@ -359,8 +361,8 @@ async def admin_create_todo(payload: AdminTodoCreate, admin: dict = Depends(requ
     now = datetime.now(timezone.utc).isoformat()
     doc = {
         "id": str(uuid.uuid4()),
-        "user_id": assignee["id"],
-        "user_email": assignee["email"],
+        "user_id": admin["id"],
+        "user_email": admin["email"],
         "title": payload.title.strip(),
         "description": (payload.description or "").strip(),
         "status": payload.status,

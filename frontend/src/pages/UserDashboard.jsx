@@ -10,7 +10,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter,
+  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter,
 } from "@/components/ui/dialog";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -174,6 +174,9 @@ export default function UserDashboard() {
                 <DialogTitle className="font-display font-black text-2xl tracking-tight">
                   {editing ? "Edit Todo" : "Create Todo"}
                 </DialogTitle>
+                <DialogDescription className="text-zinc-500 text-sm">
+                  {editing ? "Update the details of your task." : "Add a new task to your workspace."}
+                </DialogDescription>
               </DialogHeader>
               <form onSubmit={submit} className="space-y-4 mt-2">
                 <div className="space-y-2">

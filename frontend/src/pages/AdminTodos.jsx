@@ -10,7 +10,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter,
+  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter,
 } from "@/components/ui/dialog";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -154,6 +154,9 @@ export default function AdminTodos() {
             <DialogContent className="bg-[#141414] border-white/10 text-white">
               <DialogHeader>
                 <DialogTitle className="font-display font-black text-2xl tracking-tight">Assign New Task</DialogTitle>
+                <DialogDescription className="text-zinc-500 text-sm">
+                  Create a task and assign it to a user. They'll see it under "Assigned to Me".
+                </DialogDescription>
               </DialogHeader>
               <form onSubmit={submitAssign} className="space-y-4 mt-2">
                 <div className="space-y-2">

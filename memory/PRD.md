@@ -28,6 +28,17 @@
 - Railway deployment: backend & frontend Dockerfiles, nginx config, README guide
 - `data-testid` on all interactive elements
 
+## Updated (2026-02-16) — Assign & Track Tasks
+- New statuses: pending | in-progress | completed
+- `POST /api/admin/todos` — admin creates & assigns task to a user
+- `PUT /api/admin/todos/{id}` accepts `assigned_to` (reassign or unassign)
+- `GET /api/todos/assigned` — list todos assigned to me
+- `PUT /api/todos/assigned/{id}` — assignee updates status only
+- UserDashboard: Tabs `My Todos` | `Assigned to Me` (per-row status select)
+- AdminTodos: `Create & Assign` dialog + assignee column with reassign dropdown
+- Status badges color-coded (amber / blue / emerald)
+- Admin-created assigned tasks owned by admin (do not pollute user's "My Todos")
+
 ## Personas
 - **Anonymous Visitor** → Register/Login
 - **User** → Manages own todos
